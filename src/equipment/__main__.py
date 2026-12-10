@@ -4,18 +4,48 @@ import json
 import sqlite3
 import sys
 
+STATUSES = ("reserved", "issued", "cancelled", "returned")
+
 
 def initialize(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS students (id INTEGER PRIMARY KEY CHECK (id > 0));
         CREATE TABLE IF NOT EXISTS equipment (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS bookings (
-            id INTEGER PRIMARY KEY,
-            student_id INTEGER NOT NULL REFERENCES students(id),
-            equipment_id INTEGER NOT NULL UNIQUE REFERENCES equipment(id)
-        );
         INSERT OR IGNORE INTO equipment VALUES
             (1, 'Проектор'), (2, 'Микрофон'), (3, 'Ноутбук');
+    """)
+    columns = {row[1] for row in db.execute("PRAGMA table_info(bookings)")}
+    if not columns:
+        db.executescript(f"""
+            CREATE TABLE bookings (
+                id INTEGER PRIMARY KEY,
+                student_id INTEGER NOT NULL REFERENCES students(id),
+                equipment_id INTEGER NOT NULL REFERENCES equipment(id),
+                status TEXT NOT NULL CHECK (status IN ({", ".join(repr(item) for item in STATUSES)}))
+            );
+            CREATE UNIQUE INDEX one_active_booking ON bookings(equipment_id)
+                WHERE status IN ('reserved', 'issued');
+        """)
+        return
+    if "status" not in columns:
+        db.executescript("""
+            CREATE TABLE bookings_next (
+                id INTEGER PRIMARY KEY,
+                student_id INTEGER NOT NULL REFERENCES students(id),
+                equipment_id INTEGER NOT NULL REFERENCES equipment(id),
+                status TEXT NOT NULL CHECK (status IN ('reserved', 'issued', 'cancelled', 'returned'))
+            );
+            INSERT INTO bookings_next (id, student_id, equipment_id, status)
+                SELECT id, student_id, equipment_id, 'reserved' FROM bookings;
+            DROP TABLE bookings;
+            ALTER TABLE bookings_next RENAME TO bookings;
+            CREATE UNIQUE INDEX one_active_booking ON bookings(equipment_id)
+                WHERE status IN ('reserved', 'issued');
+        """)
+        return
+    db.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS one_active_booking ON bookings(equipment_id)
+        WHERE status IN ('reserved', 'issued')
     """)
 
 
@@ -39,18 +69,38 @@ def parse_args():
     book.add_argument("--equipment", required=True, type=positive_id)
     mine = commands.add_parser("my-bookings", help="Показать брони студента")
     mine.add_argument("--student", required=True, type=positive_id)
+    cancel = commands.add_parser("cancel", help="Отменить свою бронь до выдачи")
+    cancel.add_argument("--student", required=True, type=positive_id)
+    cancel.add_argument("--booking", required=True, type=positive_id)
+    commands.add_parser("bookings", help="Показать брони всех студентов")
+    issue = commands.add_parser("issue", help="Зафиксировать выдачу по брони")
+    issue.add_argument("--booking", required=True, type=positive_id)
+    returned = commands.add_parser("return", help="Зафиксировать возврат по брони")
+    returned.add_argument("--booking", required=True, type=positive_id)
     return cli.parse_args()
+
+
+def booking_payload(row, status):
+    return {
+        "id": row["id"],
+        "student_id": row["student_id"],
+        "equipment_id": row["equipment_id"],
+        "status": status,
+    }
 
 
 def reserve(db, student_id, equipment_id):
     db.execute("BEGIN IMMEDIATE")
     if db.execute("SELECT 1 FROM equipment WHERE id = ?", (equipment_id,)).fetchone() is None:
         return {"error": "equipment_not_found"}, 3
-    if db.execute("SELECT 1 FROM bookings WHERE equipment_id = ?", (equipment_id,)).fetchone():
+    if db.execute(
+        "SELECT 1 FROM bookings WHERE equipment_id = ? AND status IN ('reserved', 'issued')",
+        (equipment_id,),
+    ).fetchone():
         return {"error": "equipment_unavailable"}, 4
     db.execute("INSERT OR IGNORE INTO students VALUES (?)", (student_id,))
     cursor = db.execute(
-        "INSERT INTO bookings (student_id, equipment_id) VALUES (?, ?)",
+        "INSERT INTO bookings (student_id, equipment_id, status) VALUES (?, ?, 'reserved')",
         (student_id, equipment_id),
     )
     return {
@@ -61,20 +111,49 @@ def reserve(db, student_id, equipment_id):
     }, 0
 
 
+def set_status(db, booking_id, expected, new_status, student_id=None):
+    db.execute("BEGIN IMMEDIATE")
+    row = db.execute(
+        "SELECT id, student_id, equipment_id, status FROM bookings WHERE id = ?",
+        (booking_id,),
+    ).fetchone()
+    if row is None or (student_id is not None and row["student_id"] != student_id):
+        return {"error": "booking_not_found"}, 6
+    if row["status"] != expected:
+        return {"error": "invalid_booking_status"}, 7
+    db.execute("UPDATE bookings SET status = ? WHERE id = ?", (new_status, booking_id))
+    return booking_payload(row, new_status), 0
+
+
 def execute(db, args):
     if args.command == "catalog":
         rows = db.execute("""
-            SELECT e.id, e.name, b.id IS NULL AS available
-            FROM equipment e LEFT JOIN bookings b ON e.id = b.equipment_id
+            SELECT e.id, e.name, NOT EXISTS (
+                SELECT 1 FROM bookings b
+                WHERE b.equipment_id = e.id AND b.status IN ('reserved', 'issued')
+            ) AS available
+            FROM equipment e
             ORDER BY e.id
         """)
         return [dict(row, available=bool(row["available"])) for row in rows], 0
     if args.command == "my-bookings":
         rows = db.execute("""
-            SELECT id, student_id, equipment_id, 'reserved' AS status
+            SELECT id, student_id, equipment_id, status
             FROM bookings WHERE student_id = ? ORDER BY id
         """, (args.student,))
         return [dict(row) for row in rows], 0
+    if args.command == "bookings":
+        rows = db.execute("""
+            SELECT id, student_id, equipment_id, status
+            FROM bookings ORDER BY id
+        """)
+        return [dict(row) for row in rows], 0
+    if args.command == "cancel":
+        return set_status(db, args.booking, "reserved", "cancelled", args.student)
+    if args.command == "issue":
+        return set_status(db, args.booking, "reserved", "issued")
+    if args.command == "return":
+        return set_status(db, args.booking, "issued", "returned")
     return reserve(db, args.student, args.equipment)
 
 
