@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    volumes:
+      - rental-data:/data
+
+  tests:
+    build: .
+    profiles: ["test"]
+    entrypoint: ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]
+
+volumes:
+  rental-data:

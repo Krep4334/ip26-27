@@ -72,6 +72,11 @@ def parse_args():
     cancel = commands.add_parser("cancel", help="Отменить свою бронь до выдачи")
     cancel.add_argument("--student", required=True, type=positive_id)
     cancel.add_argument("--booking", required=True, type=positive_id)
+    commands.add_parser("bookings", help="Показать брони всех студентов")
+    issue = commands.add_parser("issue", help="Зафиксировать выдачу по брони")
+    issue.add_argument("--booking", required=True, type=positive_id)
+    returned = commands.add_parser("return", help="Зафиксировать возврат по брони")
+    returned.add_argument("--booking", required=True, type=positive_id)
     return cli.parse_args()
 
 
@@ -137,8 +142,18 @@ def execute(db, args):
             FROM bookings WHERE student_id = ? ORDER BY id
         """, (args.student,))
         return [dict(row) for row in rows], 0
+    if args.command == "bookings":
+        rows = db.execute("""
+            SELECT id, student_id, equipment_id, status
+            FROM bookings ORDER BY id
+        """)
+        return [dict(row) for row in rows], 0
     if args.command == "cancel":
         return set_status(db, args.booking, "reserved", "cancelled", args.student)
+    if args.command == "issue":
+        return set_status(db, args.booking, "reserved", "issued")
+    if args.command == "return":
+        return set_status(db, args.booking, "issued", "returned")
     return reserve(db, args.student, args.equipment)
 
 

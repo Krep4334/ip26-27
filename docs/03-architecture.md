@@ -11,4 +11,4 @@ flowchart LR
   catalog --> bookings
 ```
 
-Меняются `parse_args`, `execute`, `set_status`, `initialize` и запросы каталога, бронирования и `my-bookings` в том же файле. Отдельного модуля хранения нет. Выдача и возврат на схеме не показаны: их команд пока нет, но колонка `status` уже принимает эти значения.
+Меняются `parse_args`, `execute`, `set_status`, `initialize` и запросы каталога, бронирования и `my-bookings` в том же файле. Отдельного модуля хранения нет. В выпуске лабораторной 6 тот же `set_status` выполняет `issue` (`reserved` → `issued`) и `return` (`issued` → `returned`), а команда `bookings` читает всю таблицу.
