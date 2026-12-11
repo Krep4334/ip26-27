@@ -1,24 +1,9 @@
 import json
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
-import unittest
+
+from tests.support import EquipmentCliTestCase
 
 
-class StaffTest(unittest.TestCase):
-    def setUp(self):
-        directory = self.enterContext(tempfile.TemporaryDirectory())
-        self.database = Path(directory) / "test.sqlite3"
-
-    def cli(self, *args):
-        return subprocess.run(
-            [sys.executable, "-m", "src.equipment", "--db", str(self.database), *args],
-            capture_output=True,
-            encoding="utf-8",
-            timeout=10,
-        )
-
+class StaffTest(EquipmentCliTestCase):
     def test_t5_lists_bookings_of_two_students(self):
         """T-5 / FR-5 / US-5: общий список показывает обоих студентов."""
         self.cli("book", "--student", "7", "--equipment", "1")

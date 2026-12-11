@@ -17,7 +17,7 @@ python -m src.equipment --db demo.sqlite3 my-bookings --student 7
 
 Для контейнера нужен Docker с Compose. Секретов нет: база лежит в томе `rental-data`.
 
-Автотесты. Команда завершается сама. Успех — код 0 и строка `Ran 8 tests` с `OK`.
+Автотесты. Команда завершается сама. Успех — код 0 и строка `Ran 9 tests` с `OK`.
 
 ```sh
 docker compose run --build --rm -T tests
@@ -68,7 +68,7 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-Тесты T-1 и T-2 проверяют успех и отказ из [контракта бронирования](docs/interface-contract.md) на временных базах. T-3 и T-4 проверяют отмену, T-5 — общий список, T-6 и T-7 — выдачу и возврат. Таблица обязательных требований — в [docs/04-testing.md](docs/04-testing.md).
+Тесты T-1 и T-2 проверяют успех и отказ из [контракта бронирования](docs/interface-contract.md) на временных базах; отдельно проверяется код 3 для неизвестного устройства. T-3 и T-4 проверяют отмену, T-5 — общий список, T-6 и T-7 — выдачу и возврат. Таблица обязательных требований — в [docs/04-testing.md](docs/04-testing.md).
 
 GitHub Actions при открытии PR в `main` запускает тесты той же командой Compose и отдельно проверяет запуск каталога.
 
