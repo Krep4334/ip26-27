@@ -1,24 +1,9 @@
 import json
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
-import unittest
+
+from tests.support import EquipmentCliTestCase
 
 
-class BookingContractTest(unittest.TestCase):
-    def setUp(self):
-        directory = self.enterContext(tempfile.TemporaryDirectory())
-        self.database = Path(directory) / "test.sqlite3"
-
-    def cli(self, *args):
-        return subprocess.run(
-            [sys.executable, "-m", "src.equipment", "--db", str(self.database), *args],
-            capture_output=True,
-            encoding="utf-8",
-            timeout=10,
-        )
-
+class BookingContractTest(EquipmentCliTestCase):
     def test_t1_books_available_equipment(self):
         """T-1 / FR-2 / US-2: проектор доступен."""
         result = self.cli("book", "--student", "7", "--equipment", "1")
@@ -43,3 +28,10 @@ class BookingContractTest(unittest.TestCase):
         self.assertEqual(other.returncode, 0, other.stderr)
         self.assertEqual(json.loads(owner.stdout), [json.loads(first.stdout)])
         self.assertEqual(json.loads(other.stdout), [])
+
+    def test_rejects_unknown_equipment(self):
+        """FR-2: неизвестное устройство даёт код 3 и equipment_not_found."""
+        result = self.cli("book", "--student", "7", "--equipment", "99")
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(json.loads(result.stderr), {"error": "equipment_not_found"})

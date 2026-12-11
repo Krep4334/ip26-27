@@ -1,25 +1,10 @@
 import json
 import sqlite3
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
-import unittest
+
+from tests.support import EquipmentCliTestCase
 
 
-class CancelTest(unittest.TestCase):
-    def setUp(self):
-        directory = self.enterContext(tempfile.TemporaryDirectory())
-        self.database = Path(directory) / "test.sqlite3"
-
-    def cli(self, *args):
-        return subprocess.run(
-            [sys.executable, "-m", "src.equipment", "--db", str(self.database), *args],
-            capture_output=True,
-            encoding="utf-8",
-            timeout=10,
-        )
-
+class CancelTest(EquipmentCliTestCase):
     def test_t3_cancel_keeps_history_and_frees_equipment(self):
         """T-3 / FR-4 / US-4: отмена до выдачи оставляет бронь и освобождает проектор."""
         booked = self.cli("book", "--student", "7", "--equipment", "1")
@@ -58,7 +43,8 @@ class CancelTest(unittest.TestCase):
 
     def test_legacy_database_keeps_existing_reservation(self):
         """Старая база без статуса читается как reserved и по-прежнему занимает устройство."""
-        with sqlite3.connect(self.database) as db:
+        db = sqlite3.connect(self.database)
+        try:
             db.executescript("""
                 CREATE TABLE students (id INTEGER PRIMARY KEY CHECK (id > 0));
                 CREATE TABLE equipment (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
@@ -71,6 +57,9 @@ class CancelTest(unittest.TestCase):
                 INSERT INTO students VALUES (7);
                 INSERT INTO bookings VALUES (1, 7, 1);
             """)
+            db.commit()
+        finally:
+            db.close()
         listed = self.cli("my-bookings", "--student", "7")
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertEqual(
