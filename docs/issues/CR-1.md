@@ -1,6 +1,6 @@
 # CR-1. Отмена брони с сохранением истории
 
-Метка: change-request
+Метка: change-request. Issue: [#12](https://github.com/Krep4334/ip26-27/issues/12).
 
 Связь: FR-4, US-4.
 

@@ -59,7 +59,7 @@ docker compose run --build --rm app catalog
 
 [Спецификация требований и диаграммы](docs/01-requirements.md)
 
-Лабораторная 5, вариант 1А. Обязательный сценарий US-4 был не завершён. Запрос [CR-1](docs/issues/CR-1.md) уточняет отмену: история брони сохраняется, устройство освобождается. Разбор — в [docs/02-validation.md](docs/02-validation.md), схема — в [docs/03-architecture.md](docs/03-architecture.md), протокол — в [docs/04-testing.md](docs/04-testing.md).
+Лабораторная 5, вариант 1А. Обязательный сценарий US-4 был не завершён. Запрос [CR-1](docs/issues/CR-1.md) уточняет отмену: история брони сохраняется, устройство освобождается. Разбор — в [docs/02-validation.md](docs/02-validation.md), схема — в [docs/03-architecture.md](docs/03-architecture.md), протокол — в [docs/04-testing.md](docs/04-testing.md). Реализация — команда `cancel` в [src/equipment/__main__.py](src/equipment/__main__.py), тесты — [tests/test_cancel.py](tests/test_cancel.py). Сдача зафиксирована тегом `lab-5`.
 
 ## Автоматические проверки
 
