@@ -83,13 +83,13 @@
         <mxCell id="13" value="FR-3  Просмотреть свои брони" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="420" y="230" width="340" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="14" value="FR-4  Отменить бронь · план" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="14" value="FR-4  Отменить бронь" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="420" y="305" width="340" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="15" value="FR-5  Просмотреть общий список · план" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="15" value="FR-5  Просмотреть общий список" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="420" y="380" width="340" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="16" value="FR-6  Выдать и принять устройство · план" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="16" value="FR-6  Выдать и принять устройство" style="ellipse;whiteSpace=wrap;fillColor=#eff6ff;strokeColor=#24568c;fontColor=#172940;fontSize=15;" vertex="1" parent="1">
           <mxGeometry x="420" y="455" width="340" height="53" as="geometry" />
         </mxCell>
         <mxCell id="17" value="Учебный прокат" style="text;align=center;fontSize=15;fontColor=#233b58;" vertex="1" parent="1">
